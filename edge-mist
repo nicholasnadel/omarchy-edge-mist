@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+id=io.github.nicholasnadel.edge-mist
+case "${1:-status}" in
+  start) omarchy-shell "$id" resume ;;
+  stop) omarchy-shell "$id" pause ;;
+  status) omarchy-shell "$id" status ;;
+  settings) omarchy-shell "$id.widget" toggle ;;
+  *) echo "Usage: edge-mist start|stop|status|settings" >&2; exit 2 ;;
+esac

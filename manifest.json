@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.nicholasnadel.edge-mist",
+  "name": "Edge Mist",
+  "version": "0.2.2",
+  "author": "nicholasnadel",
+  "license": "MIT",
+  "description": "Light up screen edges as you swipe. Choose mist, point clouds, dither or wireframe terrain. Includes optional natural swipes and a locally built Hyprland listener.",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": { "service": "ui-0.2.2/EdgeService.qml", "barWidget": "ui-0.2.2/EdgeWidget.qml" },
+  "barWidget": {
+    "displayName": "Edge Mist",
+    "category": "System",
+    "description": "Style the glow at the edge of each three- or four-finger swipe.",
+    "aliases": ["swipe", "gesture", "touchpad"],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

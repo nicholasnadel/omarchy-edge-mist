@@ -1,0 +1,35 @@
+#!/bin/bash
+# Only load a locally built listener whose compositor still matches.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+cd "$(dirname "$0")"
+lib="$HOME/.local/lib/edge-mist"
+pid=$(hyprctl -j instances | jq -er --arg sig "$HYPRLAND_INSTANCE_SIGNATURE" '.[]|select(.instance==$sig)|.pid')
+loaded() { hyprctl -j plugin list | jq -e 'any(.[]; .name=="edge-mist")' >/dev/null; }
+if [[ ${1:-} == build ]]; then
+    if loaded; then echo 'Listener already loaded' >&2; exit 2; fi
+    [[ /proc/$pid/exe -ef /usr/bin/Hyprland ]] || { echo "Log into the updated Hyprland first" >&2; exit 3; }
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    cp build verify listener.cpp test.cpp "$tmp/"
+    (
+        cd "$tmp"
+        bash build
+        bash verify >&2
+        hyprctl -j version | jq -er .abiHash > built-abi
+        sha256sum /usr/bin/Hyprland > built-compositor
+        mkdir -p "$lib"
+        install -m755 listener.so "$lib/listener.new.so"
+        mv "$lib/listener.new.so" "$lib/listener.so"
+        cp built-abi built-compositor "$lib/"
+    )
+fi
+if ! loaded; then
+    [[ -s $lib/listener.so && -s $lib/built-compositor && -s $lib/built-abi ]] || exit 4
+    [[ /proc/$pid/exe -ef /usr/bin/Hyprland ]] || exit 3
+    sha256sum --status -c "$lib/built-compositor" || exit 4
+    [[ $(hyprctl -j version | jq -r .abiHash) == "$(cat "$lib/built-abi")" ]] || exit 4
+    hyprctl plugin load "$lib/listener.so" >&2
+    loaded
+fi
+printf '%s\n' "$pid"

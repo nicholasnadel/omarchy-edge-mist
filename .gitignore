@@ -1,0 +1,4 @@
+/check
+/*.so
+/built-*
+/__pycache__/
