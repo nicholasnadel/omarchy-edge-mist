@@ -17,7 +17,7 @@ function swatches(index, colors, four) {
                 : [first, colors.bright_blue || colors.blue || first, colors.cyan || colors.green || "#52e5d4"]
 }
 function defaults() {
-    return { active:true, style:0, colors:0, strength:85, natural:true,
+    return { active:true, style:0, feedback:2, colors:0, strength:85, natural:true,
              horizontal:1, vertical:0, edges:15, three:true, four:true }
 }
 function normalize(raw) {
@@ -26,7 +26,7 @@ function normalize(raw) {
     for (const key of Object.keys(out)) {
         if (typeof out[key] === "boolean" && typeof raw[key] === "boolean") out[key] = raw[key]
     }
-    const limits = {style:3, colors:palettes.length-1, strength:100, horizontal:1, vertical:1, edges:15}
+    const limits = {feedback:3, style:3, colors:palettes.length-1, strength:100, horizontal:1, vertical:1, edges:15}
     for (const key of Object.keys(limits)) {
         if (Number.isInteger(raw[key]) && raw[key] >= (key==="strength"?10:0) && raw[key] <= limits[key])
             out[key] = raw[key]
@@ -39,4 +39,38 @@ function displayEdge(p, edge) {
 function allowed(p, edge, four) {
     return p.active && (four ? p.four : p.three) && edge >= 0 && !(four && edge===2)
         && !!(p.edges & (1 << displayEdge(p, edge)))
+}
+
+// Coordinates reported by Hyprland are global logical pixels. Clip floating
+// windows to their visible portion before converting to panel-local bounds.
+function frame(win, monitor, screen) {
+    if (!win || !win.at || !win.size || win.monitor !== monitor || win.hidden || win.mapped === false) return null
+    const x = win.at[0] - screen.x, y = win.at[1] - screen.y
+    const l = Math.max(x,0), t = Math.max(y,0)
+    const w = Math.min(screen.width,x+win.size[0])-l, h = Math.min(screen.height,y+win.size[1])-t
+    if (!(w >= 60 && h >= 48)) return null
+    return {x:l,y:t,w:w,h:h,full:!!(Number(win.fullscreen) & 2)}
+}
+
+// Only predict numbered destinations on a single output.
+// An output boundary, named workspace or extra monitor needs compositor rules.
+function destination(current, edge, natural) {
+    if (edge < 0 || edge > 1 || !Number.isInteger(current) || current < 1 || current >= 2147483647) return 0
+    const next = current + ((edge === 0) === natural ? 1 : -1)
+    return next
+}
+
+// Travel to the display boundary, ordered left, right, top, bottom.
+// Normalize to the longest journey, even for an almost full-size tile.
+function emphasis(box, width, height, zoom, side) {
+    const travel = [0,0,0,0]
+    if (!zoom) {
+        if (side >= 0 && side < 4) travel[side] = 1
+        return travel
+    }
+    if (box.full) return [1,1,1,1]
+    const gaps = [box.x, width-box.x-box.w, box.y, height-box.y-box.h]
+    const maxGap = Math.max(...gaps)
+    if (maxGap <= 0) return [1,1,1,1]
+    return gaps.map(d => Math.max(0,d/maxGap))
 }

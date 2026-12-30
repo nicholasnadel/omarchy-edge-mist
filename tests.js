@@ -2,7 +2,7 @@ const fs = require("node:fs")
 const vm = require("node:vm")
 const assert = require("node:assert/strict")
 const api = {}
-vm.runInNewContext(fs.readFileSync("ui-0.2.4/Preferences.js","utf8"),api)
+vm.runInNewContext(fs.readFileSync("ui-0.3.0/Preferences.js","utf8"),api)
 const p = api.defaults()
 assert.equal(p.colors, 0)
 const labels = JSON.parse(fs.readFileSync("i18n/en.json","utf8"))
@@ -42,9 +42,34 @@ assert(!api.allowed({...p,four:false},3,true))
 const bad = '<img src="https://invalid.example/a">'
 for (const malformed of [bad,42,null,[],{style:bad,colors:9,strength:NaN,edges:100,natural:"false",active:bad}])
     assert.equal(JSON.stringify(api.normalize(malformed)),JSON.stringify(p))
-for(const key of ['EdgeWidget.qml','Mist.qml','EdgeService.qml']) {
-    const qml = fs.readFileSync("ui-0.2.4/"+key,'utf8')
+for(const key of ['EdgeWidget.qml','Mist.qml','ActionCue.qml','EdgeService.qml']) {
+    const qml = fs.readFileSync("ui-0.3.0/"+key,'utf8')
     assert(!/tooltipText:\s*(?!tr\.t\()["']?root\./.test(qml))
     assert(!qml.includes('Text.AutoText'))
 }
 console.log("Settings and edge tests passed")
+assert.equal(api.normalize({}).feedback,2)
+for (const feedback of [0,1,2,3]) assert.equal(api.normalize({feedback}).feedback,feedback)
+assert.equal(api.normalize({feedback:4}).feedback,2)
+for(const reversed of [false,true]){
+    assert.equal(api.destination(2,0,reversed), reversed ? 3 : 1)
+    assert.equal(api.destination(2,1,reversed), reversed ? 1 : 3)
+}
+for(const [id,side] of [[0,0],[1,0],[2147483647,1],[null,1],[-1,0],[3,3]]) assert.equal(api.destination(id,side,false),0)
+assert.equal(api.destination(10,1,false),11)
+assert.equal(api.destination(16,0,true),17)
+assert.equal(api.destination(16,1,true),15)
+const screen = {x:-1440,y:110,width:1440,height:900}
+const win = {at:[-1500,122],size:[700,1300],monitor:7,fullscreen:2}
+assert.deepEqual({...api.frame(win,7,screen)}, {x:0,y:12,w:640,h:888,full:true})
+assert.equal(api.frame(win,6,screen),null)
+for (const w of [null,{}, {...win,hidden:true},{...win,at:[25,120]}]) assert.equal(api.frame(w,7,screen),null)
+console.log("Window and workspace cue tests passed")
+const tile = { x:12, y:38, w:730, h:910, full:false }
+const weights = Array.from(api.emphasis(tile,1536,960,true,3))
+assert.equal(weights[1],1)
+assert.ok(weights[2] > weights[0] && weights[0] === weights[3])
+assert.deepEqual(Array.from(api.emphasis({...tile,full:true},1536,960,true,3)),[1,1,1,1])
+assert.deepEqual(Array.from(api.emphasis(tile,1536,960,false,0)),[1,0,0,0])
+assert.deepEqual(Array.from(api.emphasis({x:100,y:0,w:600,h:600},800,600,true,3)),[1,1,0,0])
+console.log("Border emphasis tests passed")

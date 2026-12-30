@@ -242,6 +242,15 @@ BarWidget {
                     Label { text: Commons.I18n.formatNumber(strength.liveValue)+"%"; font.pixelSize: Style.font.caption }
                 }
                 Divider {}
+                Label { text: tr.t("feedback"); font.bold: true }
+                Choices { options: ["classic","subtle","guided","minimal"]; field: "feedback" }
+                Label {
+                    Layout.fillWidth: true
+                    font.pixelSize: Style.font.caption
+                    opacity: .8
+                    wrapMode: Text.Wrap
+                    text: tr.t(root.prefs.four ? ["edgesHint","subtleHint","guidedHint","minimalHint"][root.prefs.feedback ?? 2] : "fourOff")
+                }
                 Label { text: tr.t("edges"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true

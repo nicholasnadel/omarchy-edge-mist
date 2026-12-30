@@ -83,7 +83,7 @@ Item {
     ShellIpc {
         target: "io.github.nicholasnadel.edge-mist"
         function status(): string {
-            return JSON.stringify({version:"0.2.4", health:root.health, bindings:root.hasBindings, socket:server.active, prefs:root.prefs})
+            return JSON.stringify({version:"0.3.0", health:root.health, bindings:root.hasBindings, socket:server.active, prefs:root.prefs})
         }
         function pause(): void { root.change("active",false) }
         function resume(): void { root.change("active",true) }
@@ -100,7 +100,45 @@ Item {
     property real fade: 0
     property bool ending: false
     property string target: ""
+    property var origin: null
+    property var captured: null
+    property int monitorId: -1
+    readonly property var focused: Hyprland.toplevels.values.find(t =>
+        t.wayland && t.wayland === ToplevelManager.activeToplevel) || null
+    property int workspace: 0
+    property bool reversed: false
     readonly property bool sideEdge: edge < 2
+    readonly property bool framed: four && prefs.feedback !== 0 && !!origin
+    readonly property bool guided: prefs.feedback === 2 && (!four || framed)
+
+    // Capture the original frame before the compositor moves or resizes it.
+    // Never chase a new focus during release.
+    function capture() {
+        const monitor = Hyprland.focusedMonitor
+        target = monitor?.name ?? ""
+        const current = monitor?.activeWorkspace
+        workspace = Hyprland.monitors.values.length === 1 && current && current.name === String(current.id)
+            ? current.id : 0
+        reversed = hasBindings && prefs.natural
+        captured = null
+        origin = null
+        if (!four || prefs.feedback === 0 || !prefs.four || !monitor || !output) return
+        monitorId = monitor.id
+        captured = focused
+        origin = Pref.frame(captured?.lastIpcObject,monitorId,output)
+        Hyprland.refreshToplevels()
+    }
+    // A drag or resize can leave cached bounds stale. Accept the refresh for
+    // this window only, before a fullscreen transition changes its mode.
+    Connections {
+        target: root.captured
+        function onLastIpcObjectChanged() {
+            if (!root.captured || !root.output || !root.fingers) return
+            const rect = Pref.frame(root.captured.lastIpcObject,root.monitorId,root.output)
+            if (rect && (!root.origin || rect.full === root.origin.full)) root.origin = rect
+        }
+    }
+
     // Measure along the actual swipe, but light the incoming workspace's edge.
     readonly property int displayEdge: Pref.displayEdge(prefs,edge)
     readonly property var output: Quickshell.screens.find(s => s.name === target) || Quickshell.screens[0] || null
@@ -149,7 +187,7 @@ Item {
             four = n === 4
             distance = speed = fade = dx = dy = 0
             lastMs = ms
-            target = Hyprland.focusedMonitor?.name ?? ""
+            capture()
             return
         }
         if (n !== fingers || ending) return
@@ -161,7 +199,7 @@ Item {
             // Match Hyprland's direction lock at the first 5 units of motion.
             if (Math.max(Math.abs(dx),Math.abs(dy)) < 5) return
             if (Math.abs(dx) > Math.abs(dy)) edge = dx < 0 ? 0 : 1
-            else if (dy < 0 && n === 4) { fingers = 0; return }
+            else if (dy < 0 && n === 4) { release(true); return }
             else edge = dy < 0 ? 2 : 3
         }
         let position = (sideEdge ? dx : dy) * (edge % 2 ? 1 : -1)
@@ -174,6 +212,8 @@ Item {
     }
     function release(cancelled) {
         failsafe.stop()
+        captured = null
+        if (fingers === 4 && edge === 3 && framed) Hyprland.refreshToplevels()
         fingers = 0
         ending = true
         if (cancelled) fade *= .45
@@ -211,30 +251,25 @@ Item {
         id: panel
         visible: Pref.allowed(root.prefs,root.edge,root.four) && root.fade > 0 && !!root.output
         screen: root.output
-        anchors {
-            left: root.displayEdge === 0
-            right: root.displayEdge === 1
-            top: root.displayEdge === 2
-            bottom: root.displayEdge === 3
+        anchors { top: true; left: true }
+        readonly property int thickness: root.guided ? (root.sideEdge ? 240 : 152) : 88
+        readonly property int screenW: root.output?.width ?? 1
+        readonly property int screenH: root.output?.height ?? 1
+        implicitWidth: root.framed ? screenW : root.sideEdge ? thickness : Math.min(680,screenW*.65)
+        implicitHeight: root.framed ? screenH : root.sideEdge ? Math.min(600,screenH*.65) : thickness
+        margins {
+            left: root.framed ? 0 : root.sideEdge ? (root.displayEdge === 0 ? 0 : panel.screenW-panel.implicitWidth) : Math.round((panel.screenW-panel.implicitWidth)/2)
+            top: root.framed ? 0 : root.sideEdge ? Math.round((panel.screenH-panel.implicitHeight)/2) : (root.displayEdge === 2 ? 0 : panel.screenH-panel.implicitHeight)
         }
-        implicitWidth: root.sideEdge ? 88 : Math.min(680, (root.output?.width ?? 0)*.65)
-        implicitHeight: root.sideEdge ? Math.min(600, (root.output?.height ?? 0)*.65) : 88
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "edge-mist"
         mask: Region {}
-        Mist {
+        ActionCue {
             anchors.fill: parent
-            prefs: root.prefs
-            colors: root.colors
-            four: root.four
-            side: root.displayEdge
-            distanceGain: root.distance
-            velocityGain: root.speed
-            phase: root.phase
-            fade: root.fade
+            gesture: root
         }
     }
 }

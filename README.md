@@ -1,7 +1,7 @@
 # Edge Mist for Omarchy
 
-An Omarchy shell plugin that draws a small, touch-responsive animation on the
-edge of the focused display. Swiping farther expands the effect and swiping
+An Omarchy shell plugin that shows swipe feedback on the focused display or
+around the active window. Swiping farther expands the effect and swiping
 faster brightens it. It ignores clicks, takes no focus and fades on release.
 The wave icon opens a live preview. Right-click the icon to pause or resume.
 
@@ -70,6 +70,21 @@ colors, then pick any style and preview it with either finger count.
 | Rally | Diagonal racing stripes in yellow, orange, red and cream |
 | Studio 79 | Four broad bands of poppy red, lemon, pink and electric blue |
 
+### Gesture feedback
+
+**Guided** shows the action as you swipe. Three fingers switch workspaces,
+open the AI console (up) or show the menu (down). Four fingers outline the
+focused window. Swipe sideways to take that window to another workspace,
+or down to toggle fullscreen. The border grows brighter where the window
+has farther to expand. Leaving fullscreen draws inward.
+
+**Subtle** hides labels. **Minimal** uses lines without the selected effect.
+**Edges** keeps the original screen-edge effect. If window geometry is
+unavailable, feedback stays on the display edge. Labels assume standard
+Omarchy gestures or the optional natural bindings. Workspace numbers are
+estimates for a single display with standard numbered workspaces. Hyprland
+decides whether a gesture completes.
+
 **Effects for** enables or mutes feedback for each finger count.
 
 The service receives only three- and four-finger swipe events via a local
@@ -79,7 +94,7 @@ clocks stop when idle and respect reduced motion. Preferences live in
 
 ## Edges and direction
 
-**Screen edges** selects the physical edges allowed to light up. **Same** follows
+**Screen edges** filters gestures by their display edge before drawing any window outline. **Same** follows
 finger motion. **Opposite** lights the other side. By default a left swipe
 lights the right edge, a right swipe lights the left, and vertical effects
 follow your fingers. Four fingers up has no stock action and stays dark.
@@ -137,7 +152,7 @@ reinstallation.
 This directory is the plugin root. Keep the manifest and UI directory version
 in sync for upgrades so long-running shells can load fresh QML. Rebuild the
 portable shader after editing the GLSL with
-`/usr/lib/qt6/bin/qsb --qt6 -o ui-0.2.4/mist.frag.qsb mist.frag`.
+`/usr/lib/qt6/bin/qsb --qt6 -o ui-0.3.0/mist.frag.qsb mist.frag`.
 
 Run `node tests.js`, `lua check-directions.lua` and `python -B test_bindings.py`
 from this folder. Run `omarchy agent look plugin "$PWD"` to render the bar

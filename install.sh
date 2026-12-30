@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 stage="$tmp/$id"
 mkdir "$stage"
-cp -pr manifest.json ui-0.2.4 i18n mist.frag \
+cp -pr manifest.json ui-0.3.0 i18n mist.frag \
     bridge build listener.cpp test.cpp verify bindings.py natural.lua README.md LICENSE edge-mist "$stage/"
 omarchy plugin validate "$stage"
 if [[ ${1:-} == --check ]]; then exit 0; fi
