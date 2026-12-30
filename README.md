@@ -1,14 +1,15 @@
 # Edge Mist for Omarchy
 
-An Omarchy shell plugin that shows swipe feedback on the focused display or
-around the active window. Swiping farther expands the effect and swiping
-faster brightens it. It ignores clicks, takes no focus and fades on release.
-The wave icon opens a live preview. Right-click the icon to pause or resume.
+Edge Mist shows what your next swipe will do. Three fingers light up the
+screen edge. Four fingers outline the window you’re moving or expanding.
+Swipe farther to extend the effect or faster to brighten it. The overlay
+ignores clicks, takes no focus and fades when you lift your fingers.
 
-![Odyssey with Mist, Stargate with Cloud, Rally with Dither and Studio 79 with Terrain](preview.gif)
+![Four fingers move a window or toggle fullscreen. Three fingers switch workspaces or open the Omarchy menu.](preview.gif)
 
-Mix any of **eight palettes** with **four styles**. This preview uses the
-plugin shader with simulated swipe intensities.
+The animation shows **Guided** mode on workspace 2 with natural swipes
+enabled. It uses the plugin’s real effects with simulated swipes and sample
+windows. Mix any of **eight palettes** with **four styles**.
 
 ## Install
 
@@ -19,7 +20,8 @@ and Quickshell 0.3.2. Use the built-in Omarchy bar and a multi-touch trackpad.
 omarchy plugin add https://github.com/nicholasnadel/omarchy-edge-mist.git --enable
 ```
 
-1. Click the **wave icon** on the bar. You can preview all four styles immediately.
+1. Click the **wave icon** on the bar. Preview the styles or choose a feedback mode.
+   Right-click the icon to pause or resume the overlay.
 2. Choose **Build listener** for swipe feedback. The helper compiles and tests
    the [native listener](listener.cpp) locally before loading it into Hyprland.
    Review it first, since a faulty native plugin can crash the compositor.
@@ -46,7 +48,7 @@ This also loads the listener on success.
 
 ## Settings
 
-<img src="preview.png" width="960" alt="Edge Mist settings with eight swatches and a comparison of the four retro palettes">
+<img src="preview.png" width="960" alt="Edge Mist settings with Guided feedback selected, plus Odyssey, Stargate, Rally and Studio 79 effects">
 
 | Style | What moves |
 | --- | --- |
@@ -72,30 +74,44 @@ colors, then pick any style and preview it with either finger count.
 
 ### Gesture feedback
 
-**Guided** shows the action as you swipe. Three fingers switch workspaces,
-open the AI console (up) or show the menu (down). Four fingers outline the
-focused window. Swipe sideways to take that window to another workspace,
-or down to toggle fullscreen. The border grows brighter where the window
-has farther to expand. Leaving fullscreen draws inward.
+Open the wave icon and choose **Gesture feedback**. **Guided** is the new
+default, including on upgrades. Pick **Edges** to keep the original effect.
 
-**Subtle** hides labels. **Minimal** uses lines without the selected effect.
-**Edges** keeps the original screen-edge effect. If window geometry is
-unavailable, feedback stays on the display edge. Labels assume standard
-Omarchy gestures or the optional natural bindings. Workspace numbers are
-estimates for a single display with standard numbered workspaces. Hyprland
-decides whether a gesture completes.
+| Mode | What you see |
+| --- | --- |
+| Guided | Screen or window effects with action labels |
+| Subtle | The same effects without labels |
+| Minimal | A simple line or window outline |
+| Edges | The selected style at the screen edge for both finger counts |
+
+| Swipe | Omarchy action |
+| --- | --- |
+| Three sideways | Switch workspaces |
+| Three up or down | Toggle the AI console or open the Omarchy menu |
+| Four sideways | Move the focused window to another workspace |
+| Four down | Enter or leave fullscreen |
+
+When entering fullscreen, the border brightens most on the sides that
+have farther to expand. Leaving fullscreen draws the outline inward.
+If window geometry is unavailable, feedback stays on the display edge.
+
+Labels assume standard Omarchy gestures or the optional natural bindings.
+Workspace numbers are estimates for a single display with numbered
+workspaces. Hyprland decides whether a gesture completes.
 
 **Effects for** enables or mutes feedback for each finger count.
 
-The service receives only three- and four-finger swipe events via a local
-runtime socket. The effect and preview use the same shader. Their animation
-clocks stop when idle and respect reduced motion. Preferences live in
+The listener sends three- and four-finger swipe events over a local runtime
+socket. The overlay reads the focused window bounds and workspace from
+Hyprland. Its animation clock stops when idle and respects reduced motion.
+Preferences live in
 `~/.config/omarchy/edge-mist.json` outside the plugin folder.
 
 ## Edges and direction
 
-**Screen edges** filters gestures by their display edge before drawing any window outline. **Same** follows
-finger motion. **Opposite** lights the other side. By default a left swipe
+**Screen edges** filters gestures by their display edge before drawing a
+window outline. **Same** follows finger motion. **Opposite** lights the other
+side. By default a left swipe
 lights the right edge, a right swipe lights the left, and vertical effects
 follow your fingers. Four fingers up has no stock action and stays dark.
 These controls only change the visual feedback.
@@ -162,7 +178,8 @@ portable shader after editing the GLSL with
 Run `node tests.js`, `lua check-directions.lua` and `python -B test_bindings.py`
 from this folder. Run `omarchy agent look plugin "$PWD"` to render the bar
 widget. With the plugin active and default edge settings, `python -B probe.py`
-shows each edge in turn and reports focus and layer geometry. It sends test
+exercises the screen and window cues and reports focus and layer geometry.
+It sends test
 packets directly to the visual service without triggering desktop actions.
 
 ## License

@@ -5,7 +5,7 @@
   "version": "0.3.0",
   "author": "nicholasnadel",
   "license": "MIT",
-  "description": "Light up screen edges as you swipe. Mix four animated styles with eight palettes, including iridescent and retro colors. Includes optional natural swipes and a locally built Hyprland listener.",
+  "description": "Preview three- and four-finger swipes with screen effects, window outlines and action labels. Choose from four styles and eight palettes. Requires a locally built Hyprland listener.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "ui-0.3.0/EdgeService.qml", "barWidget": "ui-0.3.0/EdgeWidget.qml" },
   "barWidget": {
