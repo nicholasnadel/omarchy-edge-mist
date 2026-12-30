@@ -15,7 +15,9 @@ layout(std140, binding = 0) uniform buf {
     float design;
     float intensity;
     vec2 extent;
-    float iridescence;
+    float paletteId;
+    float sweep;
+    vec4 highlight;
 };
 float bell(float a) { return exp(-a*a); }
 void main() {
@@ -30,10 +32,34 @@ void main() {
     float z = y / spread;
     float drift = phase + .36*sin(4.*x + phase);
     vec3 tint;
-    if (iridescence != 0.) {
+    if (paletteId == 4.) {
+        // Odyssey: a moving white-hot core with cold edges and a red halo.
+        float r = abs(x - .18*sin(phase*1.3)*sweep + .09*sin(4.*z+phase));
+        tint = mix(last.rgb, middle.rgb, smoothstep(.07,.46,r));
+        tint = mix(tint, first.rgb, smoothstep(.43,.68,r));
+        tint = mix(tint, highlight.rgb, bell(r/(.055+.08*power)));
+    } else if (paletteId == 5.) {
+        // Stargate: spectral streaks fan away from a narrow vanishing point.
+        float t = (x - .12*sin(phase)*sweep) / (.65 + .65*z);
+        float ray = 9.*t + .65*sin(9.*t + phase*sweep) - phase*sweep;
+        tint = mix(first.rgb, middle.rgb, .5+.5*cos(ray));
+        tint = mix(tint, last.rgb, smoothstep(-.3,.92,sin(ray)));
+        tint = mix(tint, highlight.rgb, .84*bell(7.*sin(ray+.2)));
+    } else if (paletteId >= 6.) {
+        // Hard paint bands with a shallow diagonal, mirrored for four fingers.
+        float t = sweep*x + .32*z - .12 + .085*sin(phase);
+        float aa = max(fwidth(t),.003);
+        bool racing = paletteId == 6.;
+        float a = racing ? -.25 : -.37;
+        float b = racing ? .13 : -.02;
+        float c = racing ? .53 : .31;
+        tint = mix(first.rgb, middle.rgb, smoothstep(a-aa,a+aa,t));
+        tint = mix(tint, last.rgb, smoothstep(b-aa,b+aa,t));
+        tint = mix(tint, highlight.rgb, smoothstep(c-aa,c+aa,t));
+    } else if (paletteId == 3.) {
         // Thin-film bands curl across the wave. Four fingers reverse the sweep.
         float angle = 4.3*x + 2.8*z + .85*sin(5.*x - phase + 1.5*z)
-                    - iridescence*(.92*phase + 1.6*distanceGain);
+                    - sweep*(.92*phase + 1.6*distanceGain);
         vec3 film = .70 + .30*cos(angle + vec3(0., 2.2, 3.9));
         film.b += .17;
         float sheen = bell(3.6*sin(angle + .4*z));

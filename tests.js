@@ -2,12 +2,26 @@ const fs = require("node:fs")
 const vm = require("node:vm")
 const assert = require("node:assert/strict")
 const api = {}
-vm.runInNewContext(fs.readFileSync("ui-0.2.3/Preferences.js","utf8"),api)
+vm.runInNewContext(fs.readFileSync("ui-0.2.4/Preferences.js","utf8"),api)
 const p = api.defaults()
 assert.equal(p.colors, 0)
-for (const colors of [0,1,2,3])
-    assert.equal(api.normalize({...p,colors}).colors, colors)
-for (const colors of [-1,4,2.5,"3",null])
+const labels = JSON.parse(fs.readFileSync("i18n/en.json","utf8"))
+assert.deepEqual(Array.from(api.palettes), ["theme","accent","amber","iridescent","odyssey","stargate","rally","studio79"])
+for (const [colors,name] of api.palettes.entries()) {
+    assert.ok(labels[name])
+    for (const style of [0,1,2,3]) {
+        const saved = JSON.parse(JSON.stringify({...p,colors,style}))
+        assert.equal(JSON.stringify(api.normalize(saved)), JSON.stringify(saved))
+    }
+    for (const four of [false,true]) {
+        const stops = api.swatches(colors,{},four)
+        assert.equal(stops.length, [3,1,3,4,4,4,4,4][colors])
+        for (const stop of stops) assert.match(stop, /^#[0-9a-f]{6}$/i)
+    }
+}
+assert.equal(api.swatches(0,{accent:"#010203"},false)[0], "#010203")
+assert.equal(api.swatches(0,{magenta:"#ff00ff"},true)[0], "#ff00ff")
+for (const colors of [-1,8,2.5,"3",null])
     assert.equal(api.normalize({colors}).colors, p.colors)
 assert.deepEqual([0,1,2,3].map(n=>api.displayEdge(p,n)), [1,0,2,3])
 for (let edges=0;edges<16;edges++) {
@@ -29,7 +43,7 @@ const bad = '<img src="https://invalid.example/a">'
 for (const malformed of [bad,42,null,[],{style:bad,colors:9,strength:NaN,edges:100,natural:"false",active:bad}])
     assert.equal(JSON.stringify(api.normalize(malformed)),JSON.stringify(p))
 for(const key of ['EdgeWidget.qml','Mist.qml','EdgeService.qml']) {
-    const qml = fs.readFileSync("ui-0.2.3/"+key,'utf8')
+    const qml = fs.readFileSync("ui-0.2.4/"+key,'utf8')
     assert(!/tooltipText:\s*(?!tr\.t\()["']?root\./.test(qml))
     assert(!qml.includes('Text.AutoText'))
 }

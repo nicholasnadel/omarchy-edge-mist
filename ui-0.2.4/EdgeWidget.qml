@@ -12,6 +12,7 @@ BarWidget {
     readonly property var controller: bar && bar.shell && typeof bar.shell.serviceFor === "function"
         ? bar.shell.serviceFor(moduleName) : null
     readonly property var prefs: controller ? controller.prefs : Pref.defaults()
+    readonly property var themeColors: controller?.colors || ({accent:root.accent,cyan:Commons.Color.cyan,magenta:Commons.Color.magenta})
     property bool popupOpen: false
     property bool previewFour: false
     property bool confirming: false
@@ -70,7 +71,7 @@ BarWidget {
         Label {
             visible: choices.title !== ""
             text: choices.title
-            Layout.preferredWidth: choices.field === "colors" ? implicitWidth + Style.space(6) : Style.space(110)
+            Layout.preferredWidth: Style.space(110)
         }
         Repeater {
             model: choices.options
@@ -78,7 +79,6 @@ BarWidget {
                 required property string modelData
                 required property int index
                 text: tr.t(modelData)
-                Layout.preferredWidth: choices.field === "colors" ? implicitWidth : 1
                 selected: root.prefs[choices.field] === index
                 onClicked: root.change(choices.field,index)
             }
@@ -156,7 +156,7 @@ BarWidget {
                     Mist {
                         anchors.fill: parent
                         prefs: root.prefs
-                        colors: root.controller?.colors || ({accent:root.accent,cyan:Commons.Color.cyan,magenta:Commons.Color.magenta})
+                        colors: root.themeColors
                         four: root.previewFour
                         intensity: strength.liveValue/85
                         phase: root.playhead
@@ -191,7 +191,43 @@ BarWidget {
                     }
                 }
                 Choices { options: ["mist","cloud","dither","grid"]; field: "style" }
-                Choices { title: tr.t("palette"); options: ["theme","accent","amber","iridescent"]; field: "colors" }
+                Label { text: tr.t("palette"); font.bold: true }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    rowSpacing: Style.space(5)
+                    columnSpacing: Style.space(5)
+                    Repeater {
+                        model: Pref.palettes
+                        Pick {
+                            id: swatch
+                            required property string modelData
+                            required property int index
+                            text: tr.t(modelData)
+                            selected: root.prefs.colors === index
+                            onClicked: root.change("colors", index)
+                            Layout.preferredHeight: Style.space(37)
+                            bottomPadding: Style.space(11)
+                            RowLayout {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.margins: Style.space(5)
+                                height: Style.space(4)
+                                spacing: 0
+                                Repeater {
+                                    model: Pref.swatches(swatch.index, root.themeColors, root.previewFour)
+                                    Rectangle {
+                                        required property var modelData
+                                        color: modelData
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 RowLayout {
                     Label { text: tr.t("strength"); Layout.preferredWidth: Style.space(110) }
                     PanelSlider {
