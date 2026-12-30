@@ -54,7 +54,7 @@
   "guided": "Guided",
   "minimal": "Minimal",
   "move": "Move window",
-  "moveTo": "Move to %1",
+  "moveTo": "Move window to %1",
   "switchTo": "Switch to %1",
   "switchSpace": "Switch workspace",
   "expand": "Fullscreen",
