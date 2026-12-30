@@ -83,7 +83,7 @@ Item {
     ShellIpc {
         target: "io.github.nicholasnadel.edge-mist"
         function status(): string {
-            return JSON.stringify({version:"0.2.2", health:root.health, bindings:root.hasBindings, socket:server.active, prefs:root.prefs})
+            return JSON.stringify({version:"0.2.3", health:root.health, bindings:root.hasBindings, socket:server.active, prefs:root.prefs})
         }
         function pause(): void { root.change("active",false) }
         function resume(): void { root.change("active",true) }

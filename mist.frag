@@ -15,6 +15,7 @@ layout(std140, binding = 0) uniform buf {
     float design;
     float intensity;
     vec2 extent;
+    float iridescence;
 };
 float bell(float a) { return exp(-a*a); }
 void main() {
@@ -28,9 +29,20 @@ void main() {
     float spread = (.115 + .32*distanceGain + .21*velocityGain)*(.64+.36*fade);
     float z = y / spread;
     float drift = phase + .36*sin(4.*x + phase);
-    float a = .5+.5*sin(x*3.15 - .66*phase);
-    vec3 tint = mix(first.rgb,last.rgb,a);
-    tint = mix(tint,middle.rgb,bell(3.*(a-.46))*.86);
+    vec3 tint;
+    if (iridescence != 0.) {
+        // Thin-film bands curl across the wave. Four fingers reverse the sweep.
+        float angle = 4.3*x + 2.8*z + .85*sin(5.*x - phase + 1.5*z)
+                    - iridescence*(.92*phase + 1.6*distanceGain);
+        vec3 film = .70 + .30*cos(angle + vec3(0., 2.2, 3.9));
+        film.b += .17;
+        float sheen = bell(3.6*sin(angle + .4*z));
+        tint = mix(min(film, vec3(1.)), vec3(1.,.98,.95), sheen*(.22+.28*velocityGain));
+    } else {
+        float a = .5+.5*sin(x*3.15 - .66*phase);
+        tint = mix(first.rgb,last.rgb,a);
+        tint = mix(tint,middle.rgb,bell(3.*(a-.46))*.86);
+    }
     // Work in surface pixels to keep the lattice equally fine on all edges.
     vec2 px = vec2(u*.5*extent.x, y*extent.y);
     float depth = max(1., spread*extent.y);

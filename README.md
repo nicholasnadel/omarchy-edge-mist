@@ -56,7 +56,8 @@ This also loads the listener on success.
 
 **Theme** follows Omarchy's palette, using different colors for three and four
 fingers. **Accent** uses just the theme accent. **Amber** has a fixed phosphor
-look. Pick a finger count in Preview to compare. Use **Effects for** at the
+look. **Iridescent** shifts from mint through violet to rose as you swipe.
+Four fingers reverse the color sweep. Pick a finger count in Preview to compare. Use **Effects for** at the
 bottom to enable or mute feedback for each finger count.
 
 The service receives only three- and four-finger swipe events via a local
@@ -124,7 +125,7 @@ reinstallation.
 This directory is the plugin root. Keep the manifest and UI directory version
 in sync for upgrades so long-running shells can load fresh QML. Rebuild the
 portable shader after editing the GLSL with
-`/usr/lib/qt6/bin/qsb --qt6 -o mist.frag.qsb mist.frag`.
+`/usr/lib/qt6/bin/qsb --qt6 -o ui-0.2.3/mist.frag.qsb mist.frag`.
 
 Run `node tests.js`, `lua check-directions.lua` and `python -B test_bindings.py`
 from this folder. Run `omarchy agent look plugin "$PWD"` to render the bar

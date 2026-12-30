@@ -11,6 +11,7 @@ ShaderEffect {
     property real phase: 1.3
     property real fade: 1
     property real design: prefs.style
+    property real iridescence: prefs.colors === 3 ? (four ? -1 : 1) : 0
     property real intensity: prefs.strength / 85
     property vector2d extent: Qt.vector2d(side < 2 ? height : width, side < 2 ? width : height)
     readonly property bool mono: prefs.colors === 1
@@ -21,5 +22,5 @@ ShaderEffect {
           : four ? (colors.orange || colors.red || "#eb927b") : (colors.bright_blue || colors.blue || first)
     property color last: amber ? "#ffe29a" : mono ? first
           : four ? (colors.yellow || colors.orange || "#ffc77d") : (colors.cyan || colors.green || "#52e5d4")
-    fragmentShader: "../mist.frag.qsb"
+    fragmentShader: "mist.frag.qsb"
 }

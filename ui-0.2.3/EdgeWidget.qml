@@ -70,7 +70,7 @@ BarWidget {
         Label {
             visible: choices.title !== ""
             text: choices.title
-            Layout.preferredWidth: Style.space(110)
+            Layout.preferredWidth: choices.field === "colors" ? implicitWidth + Style.space(6) : Style.space(110)
         }
         Repeater {
             model: choices.options
@@ -78,6 +78,7 @@ BarWidget {
                 required property string modelData
                 required property int index
                 text: tr.t(modelData)
+                Layout.preferredWidth: choices.field === "colors" ? implicitWidth : 1
                 selected: root.prefs[choices.field] === index
                 onClicked: root.change(choices.field,index)
             }
@@ -190,7 +191,7 @@ BarWidget {
                     }
                 }
                 Choices { options: ["mist","cloud","dither","grid"]; field: "style" }
-                Choices { title: tr.t("palette"); options: ["theme","accent","amber"]; field: "colors" }
+                Choices { title: tr.t("palette"); options: ["theme","accent","amber","iridescent"]; field: "colors" }
                 RowLayout {
                     Label { text: tr.t("strength"); Layout.preferredWidth: Style.space(110) }
                     PanelSlider {

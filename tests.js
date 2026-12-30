@@ -2,8 +2,13 @@ const fs = require("node:fs")
 const vm = require("node:vm")
 const assert = require("node:assert/strict")
 const api = {}
-vm.runInNewContext(fs.readFileSync("ui-0.2.2/Preferences.js","utf8"),api)
+vm.runInNewContext(fs.readFileSync("ui-0.2.3/Preferences.js","utf8"),api)
 const p = api.defaults()
+assert.equal(p.colors, 0)
+for (const colors of [0,1,2,3])
+    assert.equal(api.normalize({...p,colors}).colors, colors)
+for (const colors of [-1,4,2.5,"3",null])
+    assert.equal(api.normalize({colors}).colors, p.colors)
 assert.deepEqual([0,1,2,3].map(n=>api.displayEdge(p,n)), [1,0,2,3])
 for (let edges=0;edges<16;edges++) {
     for (const horizontal of [0,1]) for(const vertical of [0,1]){
@@ -24,7 +29,7 @@ const bad = '<img src="https://invalid.example/a">'
 for (const malformed of [bad,42,null,[],{style:bad,colors:9,strength:NaN,edges:100,natural:"false",active:bad}])
     assert.equal(JSON.stringify(api.normalize(malformed)),JSON.stringify(p))
 for(const key of ['EdgeWidget.qml','Mist.qml','EdgeService.qml']) {
-    const qml = fs.readFileSync("ui-0.2.2/"+key,'utf8')
+    const qml = fs.readFileSync("ui-0.2.3/"+key,'utf8')
     assert(!/tooltipText:\s*(?!tr\.t\()["']?root\./.test(qml))
     assert(!qml.includes('Text.AutoText'))
 }

@@ -8,7 +8,7 @@ function normalize(raw) {
     for (const key of Object.keys(out)) {
         if (typeof out[key] === "boolean" && typeof raw[key] === "boolean") out[key] = raw[key]
     }
-    const limits = {style:3, colors:2, strength:100, horizontal:1, vertical:1, edges:15}
+    const limits = {style:3, colors:3, strength:100, horizontal:1, vertical:1, edges:15}
     for (const key of Object.keys(limits)) {
         if (Number.isInteger(raw[key]) && raw[key] >= (key==="strength"?10:0) && raw[key] <= limits[key])
             out[key] = raw[key]
