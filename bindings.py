@@ -1,5 +1,6 @@
 """Opt in to Edge Mist's horizontal controls while keeping other input settings."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,13 +26,31 @@ def edit(text, remove=False):
     return text + LUA
 
 
+def replace_config(config, expected, replacement):
+    """Stage beside the resolved target so the final rename is atomic."""
+    staged = tempfile.NamedTemporaryFile(dir=config.parent, prefix='.edge-mist-', delete=False)
+    path = Path(staged.name)
+    try:
+        with staged:
+            staged.write(replacement)
+            staged.flush()
+            shutil.copymode(config, path)
+            os.fsync(staged.fileno())
+        if config.read_bytes() != expected:
+            return False
+        os.replace(path, config)
+        return True
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remove', action='store_true')
     args = parser.parse_args()
     config = (Path.home()/'.config/hypr/input.lua').resolve(strict=True)
-    original = config.read_text()
-    updated = edit(original, args.remove)
+    original = config.read_bytes()
+    updated = edit(original.decode(), args.remove).encode()
     if updated == original:
         return
     def check():
@@ -46,14 +65,12 @@ def main():
     backup = Path(tempfile.mkdtemp(dir=base, prefix='edge-mist-'))/'input.lua'
     shutil.copy2(config,backup)
     print('Saved',backup)
-    if config.read_text() != original:
+    if not replace_config(config, original, updated):
         raise ValueError('Input settings changed during setup')
-    config.write_text(updated)
     try:
         check()
     except Exception:
-        if config.read_text() == updated:
-            shutil.copy2(backup,config)
+        if replace_config(config, updated, original):
             check()
         raise
 

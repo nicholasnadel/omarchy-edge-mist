@@ -110,7 +110,9 @@ including natural direction if the bindings are installed.
 Optional setup runs `python -B bindings.py`. It expects stock gestures, checks
 for conflicting gesture declarations in `~/.config/hypr/input.lua`, saves a
 copy under `~/.local/state/omarchy/backups/`, adds a marked block and reloads
-Hyprland. If validation fails after editing, the helper restores the backup.
+Hyprland. Setup and removal write a complete file beside the resolved
+`input.lua` and replace it atomically. If validation fails, the helper restores
+the original contents the same way unless it detects an intervening edit.
 If you have custom gestures, review [natural.lua](natural.lua) and reconcile
 conflicts before enabling the bindings.
 
@@ -127,8 +129,11 @@ plugin="$HOME/.config/omarchy/plugins/io.github.nicholasnadel.edge-mist"
 Use `settings` to toggle the popup, `stop` to pause visuals and `start` to resume.
 For offline installation, extract a [release archive](https://github.com/nicholasnadel/omarchy-edge-mist/releases)
 and run `bash install.sh --check`, then `bash install.sh` in the extracted
-folder. This copies the plugin and installs the command in
-`~/.local/bin/edge-mist`. Rerun the installer to update offline copies.
+folder. `--check` validates a temporary copy. The installer copies the plugin
+to `~/.config/omarchy/plugins/io.github.nicholasnadel.edge-mist/`, installs
+`~/.local/bin/edge-mist`, asks the shell to rescan plugins and enables the
+widget on the right. It leaves `input.lua` alone. Rerun the installer to
+update offline copies.
 
 ## Update and removal
 
