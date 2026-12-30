@@ -5,7 +5,7 @@
   "version": "0.2.4",
   "author": "nicholasnadel",
   "license": "MIT",
-  "description": "Light up screen edges as you swipe. Choose mist, point clouds, dither or wireframe terrain. Includes optional natural swipes and a locally built Hyprland listener.",
+  "description": "Light up screen edges as you swipe. Mix four animated styles with eight palettes, including iridescent and retro colors. Includes optional natural swipes and a locally built Hyprland listener.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "ui-0.2.4/EdgeService.qml", "barWidget": "ui-0.2.4/EdgeWidget.qml" },
   "barWidget": {

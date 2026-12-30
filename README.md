@@ -5,9 +5,10 @@ edge of the focused display. Swiping farther expands the effect and swiping
 faster brightens it. It ignores clicks, takes no focus and fades on release.
 The wave icon opens a live preview. Right-click the icon to pause or resume.
 
-![Mist, Cloud, Dither and Terrain animated side by side](preview.gif)
+![Odyssey with Mist, Stargate with Cloud, Rally with Dither and Studio 79 with Terrain](preview.gif)
 
-The animation uses the plugin shader with simulated swipe intensities.
+Mix any of **eight palettes** with **four styles**. This preview uses the
+plugin shader with simulated swipe intensities.
 
 ## Install
 
@@ -45,7 +46,7 @@ This also loads the listener on success.
 
 ## Settings
 
-<img src="preview.png" width="452" alt="The Edge Mist popup showing Dither in Amber with natural swipes enabled">
+<img src="preview.png" width="960" alt="Edge Mist settings with eight swatches and a comparison of the four retro palettes">
 
 | Style | What moves |
 | --- | --- |
