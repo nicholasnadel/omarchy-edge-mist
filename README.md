@@ -5,10 +5,10 @@ screen edge. Four fingers outline the window you’re moving or expanding.
 Swipe farther to extend the effect or faster to brighten it. The overlay
 ignores clicks, takes no focus and fades when you lift your fingers.
 
-![Four fingers move a window or toggle fullscreen. Three fingers switch workspaces or open the Omarchy menu.](preview.gif)
+![Four fingers move a window, toggle fullscreen or float a tile. Three fingers switch workspaces.](preview.gif)
 
 The animation shows **Guided** mode on workspace 2 with natural swipes
-enabled. It uses the plugin’s real effects with simulated swipes and sample
+and the optional four-finger up gesture enabled. It uses the plugin’s real effects with simulated swipes and sample
 windows. Mix any of **eight palettes** with **four styles**.
 
 ## Install
@@ -30,6 +30,8 @@ omarchy plugin add https://github.com/nicholasnadel/omarchy-edge-mist.git --enab
 3. Optionally choose **Natural swipes → Set up → Install** to change workspace
    direction. See [Edges and direction](#edges-and-direction) first if you
    use custom gestures.
+4. To lift a window out of its tile, choose **Four fingers up → Enable → Confirm**.
+   This is optional and independent of Natural swipes.
 
 ### Dependencies
 
@@ -48,7 +50,7 @@ This also loads the listener on success.
 
 ## Settings
 
-<img src="preview.png" width="960" alt="Edge Mist settings with Guided feedback selected, plus Odyssey, Stargate, Rally and Studio 79 effects">
+<img src="preview.png" width="960" alt="Edge Mist settings and four-finger up previews for Float window and Tile window">
 
 | Style | What moves |
 | --- | --- |
@@ -74,8 +76,9 @@ colors, then pick any style and preview it with either finger count.
 
 ### Gesture feedback
 
-Open the wave icon and choose **Gesture feedback**. **Guided** is the new
-default, including on upgrades. Pick **Edges** to keep the original effect.
+Open the wave icon and choose **Gesture feedback**. **Guided** shows the
+action as soon as the swipe direction is clear. A short flick leaves a
+brief hint, even at low effect intensity. Pick **Edges** to keep the original effect.
 
 | Mode | What you see |
 | --- | --- |
@@ -89,13 +92,14 @@ default, including on upgrades. Pick **Edges** to keep the original effect.
 | Three sideways | Switch workspaces |
 | Three up or down | Toggle the AI console or open the Omarchy menu |
 | Four sideways | Move the focused window to another workspace |
+| Four up (opt-in) | Float the focused tile or return a floating window to the layout |
 | Four down | Enter or leave fullscreen |
 
 When entering fullscreen, the border brightens most on the sides that
 have farther to expand. Leaving fullscreen draws the outline inward.
-If window geometry is unavailable, feedback stays on the display edge.
+If window geometry is unavailable, a generic hint appears on the display edge.
 
-Labels assume standard Omarchy gestures or the optional natural bindings.
+Labels assume standard Omarchy gestures or the optional Edge Mist bindings.
 Workspace numbers are estimates for a single display with numbered
 workspaces. Hyprland decides whether a gesture completes.
 
@@ -113,24 +117,29 @@ Preferences live in
 window outline. **Same** follows finger motion. **Opposite** lights the other
 side. By default a left swipe
 lights the right edge, a right swipe lights the left, and vertical effects
-follow your fingers. Four fingers up has no stock action and stays dark.
+follow your fingers. Four fingers up stays dark until enabled.
 These controls only change the visual feedback.
+
+**Four fingers up** is off by default. Enable it in the wave menu to toggle
+floating and tiling, just like Super + T. Select **Disable → Confirm** in the
+same row to remove only this binding. Down keeps its stock fullscreen action.
 
 **Natural swipes** changes which horizontal swipe advances to the next workspace.
 On means left advances. Off restores Omarchy's right-to-advance direction.
 Three fingers switch workspaces and four fingers take the active window along.
-Vertical gestures and two-finger scrolling stay as configured. Pausing the
-overlay leaves swipe direction in effect. Reset restores all plugin defaults,
-including natural direction if the bindings are installed.
+Pausing effects leaves installed bindings active. Reset restores visual
+defaults and natural direction without adding or removing bindings.
 
-Optional setup runs `python -B bindings.py`. It expects stock gestures, checks
+The two options require separate confirmation. The helper runs
+`python -B bindings.py` for horizontal swipes and adds `--float-up` for the
+up gesture. It expects stock gestures, checks
 for conflicting gesture declarations in `~/.config/hypr/input.lua`, saves a
 copy under `~/.local/state/omarchy/backups/`, adds a marked block and reloads
 Hyprland. Setup and removal write a complete file beside the resolved
 `input.lua` and replace it atomically. If validation fails, the helper restores
 the original contents the same way unless it detects an intervening edit.
-If you have custom gestures, review [natural.lua](natural.lua) and reconcile
-conflicts before enabling the bindings.
+If you have custom gestures, review [natural.lua](natural.lua) and
+[float-up.lua](float-up.lua) and reconcile conflicts before enabling them.
 
 ## Commands and offline installation
 
@@ -155,8 +164,10 @@ update offline copies.
 
 For a Git installation run `omarchy plugin update io.github.nicholasnadel.edge-mist`.
 
-To uninstall, remove optional bindings first if installed, then disable and
-remove the plugin in your desktop session.
+To remove only the up gesture from the command line, run
+`python -B "$plugin/bindings.py" --float-up --remove` with the path set above.
+To uninstall, remove both optional bindings first if installed, then disable
+and remove the plugin in your desktop session.
 
 ```sh
 python -B ~/.config/omarchy/plugins/io.github.nicholasnadel.edge-mist/bindings.py --remove
@@ -173,7 +184,7 @@ reinstallation.
 This directory is the plugin root. Keep the manifest and UI directory version
 in sync for upgrades so long-running shells can load fresh QML. Rebuild the
 portable shader after editing the GLSL with
-`/usr/lib/qt6/bin/qsb --qt6 -o ui-0.3.0/mist.frag.qsb mist.frag`.
+`/usr/lib/qt6/bin/qsb --qt6 -o ui-0.4.0/mist.frag.qsb mist.frag`.
 
 Run `node tests.js`, `lua check-directions.lua` and `python -B test_bindings.py`
 from this folder. Run `omarchy agent look plugin "$PWD"` to render the bar

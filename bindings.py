@@ -1,4 +1,4 @@
-"""Opt in to Edge Mist's horizontal controls while keeping other input settings."""
+"""Configure Edge Mist touchpad gestures while keeping other input settings."""
 import argparse
 import os
 from pathlib import Path
@@ -9,21 +9,26 @@ import tempfile
 START = '-- Edge Mist horizontal bindings (begin)'
 END = '-- Edge Mist horizontal bindings (end)'
 LUA = Path(__file__).with_name('natural.lua').read_text()
+FLOAT_LUA = Path(__file__).with_name('float-up.lua').read_text()
+FLOAT_START = '-- Edge Mist float up (begin)'
+FLOAT_END = '-- Edge Mist float up (end)'
 
 
-def edit(text, remove=False):
-    if text.count(START) != text.count(END) or text.count(START) > 1:
-        raise ValueError('Check the Edge Mist markers in input.lua')
-    if START in text:
-        before, after = text.split(START)
-        if END not in after:
-            raise ValueError('Misplaced end marker')
-        text = before.removesuffix('\n') + after.split(END)[1].removeprefix('\n')
+def edit(text, remove=False, float_up=False):
+    block = FLOAT_LUA if float_up else LUA
+    for start, end, body in ((START, END, LUA), (FLOAT_START, FLOAT_END, FLOAT_LUA)):
+        if text.count(start) != text.count(end) or text.count(start) > 1:
+            raise ValueError('Check the Edge Mist markers in input.lua')
+        if start in text and body not in text:
+            raise ValueError('Check the modified Edge Mist block in input.lua')
     if remove:
+        return text.replace(block, '', 1)
+    if block in text:
         return text
-    if any('hl.gesture' in line for line in text.splitlines() if not line.lstrip().startswith('--')):
-        raise ValueError('Existing gesture overrides. Merge natural.lua manually after reviewing input.lua.')
-    return text + LUA
+    other = text.replace(LUA, '').replace(FLOAT_LUA, '')
+    if any('hl.gesture' in line for line in other.splitlines() if not line.lstrip().startswith('--')):
+        raise ValueError('Existing gesture overrides. Review the bindings before setting them up manually.')
+    return text + block
 
 
 def replace_config(config, expected, replacement):
@@ -47,10 +52,14 @@ def replace_config(config, expected, replacement):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remove', action='store_true')
+    parser.add_argument('--float-up', action='store_true', help='Manage only four-finger up')
     args = parser.parse_args()
     config = (Path.home()/'.config/hypr/input.lua').resolve(strict=True)
     original = config.read_bytes()
-    updated = edit(original.decode(), args.remove).encode()
+    updated = edit(original.decode(), args.remove, args.float_up)
+    if args.remove and not args.float_up:
+        updated = edit(updated, remove=True, float_up=True)
+    updated = updated.encode()
     if updated == original:
         return
     def check():

@@ -12,18 +12,29 @@ Item {
     property var prefs: Pref.defaults()
     property bool saveFailed: false
     property bool hasBindings: false
+    property bool hasFloatUp: false
     property bool bindingFailed: false
+    property bool floatFailed: false
     readonly property bool installing: bindingInstaller.running
     function installBindings() {
-        if (hasBindings || installing) return
-        bindingFailed = false
+        if (!hasBindings) configureBindings(false, false)
+    }
+    function configureBindings(up, remove) {
+        if (installing) return
+        bindingFailed = floatFailed = false
+        bindingInstaller.up = up
+        let command = ["/usr/bin/python", "-B", Qt.resolvedUrl("../bindings.py").toString().replace(/^file:\/\//,"")]
+        if (up) command.push("--float-up")
+        if (up && remove) command.push("--remove")
+        bindingInstaller.command = command
         bindingInstaller.running = true
     }
     Process {
         id: bindingInstaller
-        command: ["/usr/bin/python", "-B", Qt.resolvedUrl("../bindings.py").toString().replace(/^file:\/\//,"")]
+        property bool up: false
         onExited: code => {
-            root.bindingFailed = code !== 0
+            if (up) root.floatFailed = code !== 0
+            else root.bindingFailed = code !== 0
             inputFile.reload()
         }
     }
@@ -66,7 +77,15 @@ Item {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.hasBindings = text().includes("-- Edge Mist horizontal bindings (begin)")
+        onLoaded: {
+            root.hasBindings = text().includes("-- Edge Mist horizontal bindings (begin)")
+            root.hasFloatUp = text().includes("-- Edge Mist float up (begin)") &&
+                              text().includes("-- Edge Mist float up (end)")
+        }
+        onLoadFailed: {
+            root.hasBindings = false
+            root.hasFloatUp = false
+        }
     }
     Process {
         id: helper
@@ -83,7 +102,7 @@ Item {
     ShellIpc {
         target: "io.github.nicholasnadel.edge-mist"
         function status(): string {
-            return JSON.stringify({version:"0.3.0", health:root.health, bindings:root.hasBindings, socket:server.active, prefs:root.prefs})
+            return JSON.stringify({version:"0.4.0", health:root.health, bindings:root.hasBindings, floatUp:root.hasFloatUp, socket:server.active, prefs:root.prefs})
         }
         function pause(): void { root.change("active",false) }
         function resume(): void { root.change("active",true) }
@@ -109,13 +128,40 @@ Item {
     property bool reversed: false
     readonly property bool sideEdge: edge < 2
     readonly property bool framed: four && prefs.feedback !== 0 && !!origin
-    readonly property bool guided: prefs.feedback === 2 && (!four || framed)
+    readonly property bool guided: prefs.feedback === 2
+    property bool consoleOpen: false
+    property real hintOpacity: 0
+
+    // Keep brief flicks readable without keeping the effect running.
+    Timer {
+        id: hintHold
+        interval: 340
+        onTriggered: if (root.ending) root.fadeHint()
+    }
+    NumberAnimation {
+        id: hintFade
+        target: root
+        property: "hintOpacity"
+        to: 0
+        duration: Style.duration(140)
+    }
+    function fadeHint() {
+        if (Style.reduceMotion) hintOpacity = 0
+        else if (hintOpacity > 0) hintFade.start()
+    }
+    function clearHint() {
+        hintHold.stop()
+        hintFade.stop()
+        hintOpacity = 0
+    }
+    onGuidedChanged: if (!guided) clearHint()
 
     // Capture the original frame before the compositor moves or resizes it.
     // Never chase a new focus during release.
     function capture() {
         const monitor = Hyprland.focusedMonitor
         target = monitor?.name ?? ""
+        consoleOpen = monitor?.lastIpcObject?.specialWorkspace?.name === "special:qconsole"
         const current = monitor?.activeWorkspace
         workspace = Hyprland.monitors.values.length === 1 && current && current.name === String(current.id)
             ? current.id : 0
@@ -181,6 +227,7 @@ Item {
         }
         if ((n !== 3 && n !== 4) || !prefs.active) return
         if (a[2] === 0 && a[3] === 0 && (ending || !fingers || n !== fingers)) {
+            clearHint()
             ending = false
             edge = -1
             fingers = n
@@ -199,7 +246,7 @@ Item {
             // Match Hyprland's direction lock at the first 5 units of motion.
             if (Math.max(Math.abs(dx),Math.abs(dy)) < 5) return
             if (Math.abs(dx) > Math.abs(dy)) edge = dx < 0 ? 0 : 1
-            else if (dy < 0 && n === 4) { release(true); return }
+            else if (dy < 0 && n === 4 && !hasFloatUp) { release(true); return }
             else edge = dy < 0 ? 2 : 3
         }
         let position = (sideEdge ? dx : dy) * (edge % 2 ? 1 : -1)
@@ -207,17 +254,25 @@ Item {
         distance = Math.min(1,Math.max(0,position/145))
         speed = .56*speed + .44*Math.min(1,v/1.45)
         fade = Math.min(1,Math.max(0,position/22))
-        if (position > 0 && Pref.allowed(prefs,edge,four) && !Style.reduceMotion) frames.running = true
+        const enabled = Pref.allowed(prefs,edge,four,hasFloatUp)
+        if (position > 0 && enabled && !Style.reduceMotion) frames.running = true
+        if (position <= 0 || !enabled) clearHint()
+        else if (guided && !hintOpacity && position >= 5) {
+            hintOpacity = 1
+            hintHold.restart()
+        }
         failsafe.restart()
     }
     function release(cancelled) {
         failsafe.stop()
         captured = null
-        if (fingers === 4 && edge === 3 && framed) Hyprland.refreshToplevels()
+        if (fingers === 4 && edge >= 2 && framed) Hyprland.refreshToplevels()
         fingers = 0
         ending = true
+        if (cancelled || !guided || !Pref.allowed(prefs,edge,four,hasFloatUp)) clearHint()
+        else if (!hintHold.running) fadeHint()
         if (cancelled) fade *= .45
-        if (Style.reduceMotion || !Pref.allowed(prefs,edge,four)) fade = 0
+        if (Style.reduceMotion || !Pref.allowed(prefs,edge,four,hasFloatUp)) fade = 0
         else if (fade > 0) frames.running = true
     }
     SocketServer {
@@ -249,13 +304,13 @@ Item {
     }
     PanelWindow {
         id: panel
-        visible: Pref.allowed(root.prefs,root.edge,root.four) && root.fade > 0 && !!root.output
+        visible: Pref.allowed(root.prefs,root.edge,root.four,root.hasFloatUp) && (root.fade > 0 || root.hintOpacity > 0) && !!root.output
         screen: root.output
         anchors { top: true; left: true }
-        readonly property int thickness: root.guided ? (root.sideEdge ? 240 : 152) : 88
+        readonly property int thickness: root.guided ? (root.sideEdge ? 320 : 152) : 88
         readonly property int screenW: root.output?.width ?? 1
         readonly property int screenH: root.output?.height ?? 1
-        implicitWidth: root.framed ? screenW : root.sideEdge ? thickness : Math.min(680,screenW*.65)
+        implicitWidth: root.framed ? screenW : root.sideEdge ? Math.min(screenW,thickness) : Math.min(680,Math.max(screenW*.65,Math.min(320,screenW)))
         implicitHeight: root.framed ? screenH : root.sideEdge ? Math.min(600,screenH*.65) : thickness
         margins {
             left: root.framed ? 0 : root.sideEdge ? (root.displayEdge === 0 ? 0 : panel.screenW-panel.implicitWidth) : Math.round((panel.screenW-panel.implicitWidth)/2)

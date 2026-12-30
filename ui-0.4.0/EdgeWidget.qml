@@ -16,7 +16,11 @@ BarWidget {
     property bool popupOpen: false
     property bool previewFour: false
     property bool confirming: false
-    onPopupOpenChanged: if (!popupOpen) confirming = false
+    property string confirmUp: ""
+    onPopupOpenChanged: if (!popupOpen) {
+        confirming = false
+        confirmUp = ""
+    }
     property real playhead: 1.4
     readonly property color ink: Commons.Color.popups.text
     readonly property color accent: Commons.Color.accent
@@ -296,8 +300,39 @@ BarWidget {
                         bordered: true
                         text: tr.t(root.confirming ? "install" : "setupSwipes")
                         onClicked: {
+                            root.confirmUp = ""
                             if (root.confirming) root.controller.installBindings()
                             root.confirming = !root.confirming
+                        }
+                    }
+                }
+                RowLayout {
+                    ColumnLayout {
+                        spacing: Style.space(2)
+                        Layout.fillWidth: true
+                        Label { text: tr.t("upGesture"); font.bold: true }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: Style.font.caption
+                            opacity: .78
+                            text: tr.t(root.confirmUp === "remove" ? "confirmUpRemove"
+                                : root.confirmUp === "add" ? "confirmUpAdd"
+                                : root.controller?.floatFailed ? "conflict"
+                                : root.controller?.hasFloatUp ? "upEnabled" : "upDisabled")
+                        }
+                    }
+                    Button {
+                        bordered: true
+                        enabled: !!root.controller && !root.controller.installing
+                        text: tr.t(root.confirmUp ? "confirmChange" : root.controller?.hasFloatUp ? "disableUp" : "enableUp")
+                        onClicked: {
+                            root.confirming = false
+                            const action = root.controller.hasFloatUp ? "remove" : "add"
+                            if (root.confirmUp === action) {
+                                root.confirmUp = ""
+                                root.controller.configureBindings(true,action === "remove")
+                            } else root.confirmUp = action
                         }
                     }
                 }

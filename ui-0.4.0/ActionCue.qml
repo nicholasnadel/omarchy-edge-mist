@@ -9,6 +9,10 @@ Item {
     readonly property var g: gesture
     readonly property var box: g.framed ? g.origin : null
     readonly property bool zoom: !!box && g.edge === 3
+    readonly property bool lift: !!box && g.edge === 2
+    // A small lift or settling motion, without predicting a new layout.
+    readonly property real liftInset: lift ? progress * Math.min(16,box.w*.05,box.h*.05) : 0
+    readonly property real liftY: lift ? (box.floating ? Math.min(height-box.y-box.h,12*progress) : -Math.min(box.y,18*progress)) : 0
     readonly property bool minimal: g.prefs.feedback === 3
     readonly property real progress: Style.reduceMotion ? 0 : g.distance
     readonly property real level: g.fade * Math.min(1,g.prefs.strength/85)
@@ -26,10 +30,11 @@ Item {
     readonly property real inset: zoom && box.full ? progress * Math.min(46,width*.08,height*.08) : 0
     Item {
         id: frame
-        x: cue.box ? cue.box.x*(1-cue.k)+cue.inset : 0
-        y: cue.box ? cue.box.y*(1-cue.k)+cue.inset : 0
-        width: cue.box ? cue.box.w*(1-cue.k)+cue.width*cue.k-2*cue.inset : cue.width
-        height: cue.box ? cue.box.h*(1-cue.k)+cue.height*cue.k-2*cue.inset : cue.height
+        readonly property real pad: cue.lift && !cue.box.floating ? cue.liftInset : 0
+        x: cue.lift ? cue.box.x+pad : cue.box ? cue.box.x*(1-cue.k)+cue.inset : 0
+        y: cue.lift ? cue.box.y+pad+cue.liftY : cue.box ? cue.box.y*(1-cue.k)+cue.inset : 0
+        width: cue.lift ? cue.box.w-2*pad : cue.box ? cue.box.w*(1-cue.k)+cue.width*cue.k-2*cue.inset : cue.width
+        height: cue.lift ? cue.box.h-2*pad : cue.box ? cue.box.h*(1-cue.k)+cue.height*cue.k-2*cue.inset : cue.height
         Item {
             anchors.fill: parent
             visible: !!cue.box
@@ -108,33 +113,34 @@ Item {
         }
         Rectangle {
             id: chip
-            visible: cue.g.guided && frame.width >= width+12 && frame.height >= height+12
-            opacity: cue.level * Math.min(1,cue.g.distance*5)
-            width: caption.implicitWidth+Style.space(24)
+            visible: cue.g.guided && cue.g.hintOpacity > 0 && caption.text.length > 0
+            opacity: cue.g.hintOpacity
+            width: Math.min(Math.max(0,cue.width-12),caption.implicitWidth+Style.space(26))
             height: caption.implicitHeight+Style.space(14)
             radius: Math.min(Style.space(9),height/2)
             color: Qt.alpha(Commons.Color.popups.background,.96)
             border.color: cue.stops[0]
             border.width: 1
-            readonly property real inset: Math.min(78 + cue.progress*10,
-                (cue.vertical ? frame.width-width : frame.height-height)/2)
-            x: !cue.vertical ? (frame.width-width)/2 : cue.side===0 ? inset : frame.width-width-inset
-            y: cue.vertical ? (frame.height-height)/2 : cue.side===2 ? inset : frame.height-height-inset
+            x: Pref.hintOffset(frame.x,frame.width,width,cue.width,
+                cue.side === 0 ? -1 : cue.side === 1 ? 1 : 0, 86)
+            y: Pref.hintOffset(frame.y,frame.height,height,cue.height,
+                cue.side === 2 ? -1 : cue.side === 3 ? 1 : 0, 86)
             Text {
                 id: caption
                 anchors.centerIn: parent
                 font.family: Style.font.family
-                font.pixelSize: Style.font.body
+                width: Math.max(0,chip.width-Style.space(26))
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                font.pixelSize: Style.font.body + 1
                 font.bold: true
                 textFormat: Text.PlainText
                 color: Commons.Color.popups.text
                 text: {
                     if (!cue.g.guided) return ""
-                    if (cue.zoom) return tr.t(cue.box.full ? "restore" : "expand")
-                    if (cue.g.edge === 2) return tr.t("console")
-                    if (cue.g.edge === 3) return tr.t("menu")
-                    if (cue.destination) return tr.t(cue.g.four ? "moveTo" : "switchTo").arg(Commons.I18n.formatNumber(cue.destination))
-                    return tr.t(cue.g.four ? "move" : "switchSpace")
+                    const key = Pref.hintKey(cue.g.four,cue.g.edge,cue.destination,cue.box,cue.g.consoleOpen)
+                    if (!key) return ""
+                    return cue.destination ? tr.t(key).arg(Commons.I18n.formatNumber(cue.destination)) : tr.t(key)
                 }
             }
         }

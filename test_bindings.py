@@ -14,6 +14,20 @@ class BindingsTest(unittest.TestCase):
             self.assertEqual(bindings.edit(result), result)
             self.assertEqual(bindings.edit(result, remove=True), original)
 
+    def test_independent_up_gesture(self):
+        for original in ('', 'abc', 'abc\n', '-- hl.gesture()\n'):
+            horizontal = bindings.edit(original)
+            both = bindings.edit(horizontal, float_up=True)
+            self.assertEqual(bindings.edit(both, float_up=True), both)
+            self.assertEqual(bindings.edit(both, remove=True, float_up=True), horizontal)
+            up = bindings.edit(original, float_up=True)
+            self.assertEqual(bindings.edit(bindings.edit(up), remove=True), up)
+            self.assertEqual(bindings.edit(up, remove=True, float_up=True), original)
+        for override in ('hl.gesture({})', bindings.FLOAT_START, bindings.FLOAT_END,
+                         bindings.FLOAT_LUA.replace('toggle','enable')):
+            with self.assertRaises(ValueError):
+                bindings.edit(override, float_up=True)
+
     def test_conflicts(self):
         for original in ('hl.gesture({})', bindings.START, bindings.END,
                          bindings.END + bindings.START, bindings.LUA * 2):
@@ -35,6 +49,20 @@ class BindingsFileTest(unittest.TestCase):
         self.enterContext(patch('time.sleep'))
         self.enterContext(patch('sys.argv', ['bindings.py']))
         self.errors = self.enterContext(patch('bindings.subprocess.check_output', return_value=''))
+
+    def test_float_setup_and_removal(self):
+        self.config.write_bytes(self.updated)
+        with patch('sys.argv', ['bindings.py', '--float-up']):
+            bindings.main()
+        self.assertEqual(self.config.read_bytes(), self.updated + bindings.FLOAT_LUA.encode())
+        with patch('sys.argv', ['bindings.py', '--float-up', '--remove']):
+            bindings.main()
+        self.assertEqual(self.config.read_bytes(), self.updated)
+        with patch('sys.argv', ['bindings.py', '--float-up']):
+            bindings.main()
+        with patch('sys.argv', ['bindings.py', '--remove']):
+            bindings.main()
+        self.assertEqual(self.config.read_bytes(), self.original)
 
     def test_install_and_rollback(self):
         self.errors.side_effect = ['', 'unexpected error', '', '', '', '', '']

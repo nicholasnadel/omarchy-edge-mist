@@ -36,11 +36,10 @@ function normalize(raw) {
 function displayEdge(p, edge) {
     return edge < 0 ? -1 : edge ^ (edge < 2 ? p.horizontal : p.vertical)
 }
-function allowed(p, edge, four) {
-    return p.active && (four ? p.four : p.three) && edge >= 0 && !(four && edge===2)
+function allowed(p, edge, four, floatUp) {
+    return p.active && (four ? p.four : p.three) && edge >= 0 && !(four && edge===2 && !floatUp)
         && !!(p.edges & (1 << displayEdge(p, edge)))
 }
-
 // Coordinates reported by Hyprland are global logical pixels. Clip floating
 // windows to their visible portion before converting to panel-local bounds.
 function frame(win, monitor, screen) {
@@ -49,7 +48,7 @@ function frame(win, monitor, screen) {
     const l = Math.max(x,0), t = Math.max(y,0)
     const w = Math.min(screen.width,x+win.size[0])-l, h = Math.min(screen.height,y+win.size[1])-t
     if (!(w >= 60 && h >= 48)) return null
-    return {x:l,y:t,w:w,h:h,full:!!(Number(win.fullscreen) & 2)}
+    return {x:l,y:t,w:w,h:h,full:!!(Number(win.fullscreen) & 2),floating:!!win.floating}
 }
 
 // Only predict numbered destinations on a single output.
@@ -73,4 +72,30 @@ function emphasis(box, width, height, zoom, side) {
     const maxGap = Math.max(...gaps)
     if (maxGap <= 0) return [1,1,1,1]
     return gaps.map(d => Math.max(0,d/maxGap))
+}
+
+// Resolve gestures from their physical direction. The display edge may be flipped.
+function hintKey(four, edge, destination, box, consoleOpen) {
+    if (edge === 0 || edge === 1) {
+        if (four) return destination ? "moveTo" : "move"
+        return destination ? "switchTo" : "switchSpace"
+    }
+    if (edge === 2) {
+        if (!four) return consoleOpen ? "hideConsole" : "console"
+        return !box ? "toggleFloat" : box.floating ? "tileWindow" : "floatWindow"
+    }
+    if (edge === 3) {
+        if (!four) return "menu"
+        return !box ? "toggleFull" : box.full ? "restore" : "expand"
+    }
+    return ""
+}
+
+// A narrow tile can have less room than its label. Allow the label to
+// straddle the tile, keeping it within the overlay's visible area.
+function hintOffset(start, span, size, limit, direction, padding) {
+    const space = span - size
+    const inset = Math.min(padding,space/2)
+    const offset = direction < 0 ? inset : direction > 0 ? space-inset : space/2
+    return Math.max(6, Math.min(limit-size-6, start+offset)) - start
 }

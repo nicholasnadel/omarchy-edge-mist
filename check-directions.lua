@@ -22,3 +22,11 @@ for _,natural in ipairs({true,false}) do
   end
 end
 print("Direction tests passed")
+hl.dsp.window.float = function(opts) return "float:" .. opts.action end
+dofile("float-up.lua")
+assert(bindings["3down"]==down and bindings["3up"]=="special" and bindings["4down"]=="fullscreen")
+bindings["4up"]()
+assert(result=="float:toggle")
+bindings["4up"]()
+assert(result=="float:toggle")
+print("Four-finger up toggle passed")
