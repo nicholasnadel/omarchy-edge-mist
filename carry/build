@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+pkg-config --exact-version=0.57.2 hyprland || { echo 'Window carry requires Hyprland 0.57.2 headers.' >&2; exit 1; }
+# Hyprland exports inline manager pointers. They must retain default visibility.
+g++ -std=c++23 -O1 -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -fno-gnu-unique -fPIC -shared \
+  $(pkg-config --cflags hyprland lua) carry.cpp -o carry.new.so
+mv carry.new.so carry.so

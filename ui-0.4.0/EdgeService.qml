@@ -102,7 +102,11 @@ Item {
     ShellIpc {
         target: "io.github.nicholasnadel.edge-mist"
         function status(): string {
-            return JSON.stringify({version:"0.4.0", health:root.health, bindings:root.hasBindings, floatUp:root.hasFloatUp, socket:server.active, prefs:root.prefs})
+            return JSON.stringify({version:"0.4.0", health:root.health, bindings:root.hasBindings, floatUp:root.hasFloatUp, scroll:root.scrollActive, scrollBusy:root.scrollBusy, scrollFailed:root.scrollFailed, socket:server.active, prefs:root.prefs})
+        }
+        // Omarchy forwards command arguments as text, including "false".
+        function scroll(enabled: string): void {
+            if (enabled === "true" || enabled === "false") root.setScroll(enabled === "true")
         }
         function pause(): void { root.change("active",false) }
         function resume(): void { root.change("active",true) }
@@ -127,7 +131,37 @@ Item {
     property int workspace: 0
     property bool reversed: false
     readonly property bool sideEdge: edge < 2
-    readonly property bool framed: four && prefs.feedback !== 0 && !!origin
+    property bool scrollActive: false
+    property bool scrollFailed: false
+    readonly property bool scrollBusy: scrollProcess.running && !scrollActive
+    readonly property bool canScroll: health === "ready" && hasBindings && prefs.natural &&
+                                      prefs.active && prefs.four && !Style.reduceMotion && !installing
+    function setScroll(on) {
+        if (on && canScroll && !scrollProcess.running) {
+            scrollFailed = false
+            scrollProcess.running = true
+        } else if (!on && scrollProcess.running) {
+            scrollActive = false
+            scrollProcess.write("stop\n")
+        }
+    }
+    onCanScrollChanged: if (!canScroll && scrollProcess.running) setScroll(false)
+    Process {
+        id: scrollProcess
+        command: ["/usr/bin/python", "-B", Qt.resolvedUrl("../carry/session.py").toString().replace(/^file:\/\//,"")]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => { if (line.trim() === "ready") root.scrollActive = true }
+        }
+        onExited: code => {
+            root.scrollActive = false
+            root.scrollFailed = code !== 0
+        }
+    }
+    // The compositor owns horizontal window motion. Geometry can arrive
+    // after the first frame and Edges mode never requests it.
+    readonly property bool scrolling: scrollActive && four && (edge === 0 || edge === 1)
+    readonly property bool framed: four && !scrolling && prefs.feedback !== 0 && !!origin
     readonly property bool guided: prefs.feedback === 2
     property bool consoleOpen: false
     property real hintOpacity: 0
@@ -253,9 +287,9 @@ Item {
         let v = Math.abs(sideEdge ? a[2] : a[3]) / (1000 * dt)
         distance = Math.min(1,Math.max(0,position/145))
         speed = .56*speed + .44*Math.min(1,v/1.45)
-        fade = Math.min(1,Math.max(0,position/22))
+        fade = scrolling ? 0 : Math.min(1,Math.max(0,position/22))
         const enabled = Pref.allowed(prefs,edge,four,hasFloatUp)
-        if (position > 0 && enabled && !Style.reduceMotion) frames.running = true
+        frames.running = fade > 0 && enabled && !Style.reduceMotion
         if (position <= 0 || !enabled) clearHint()
         else if (guided && !hintOpacity && position >= 5) {
             hintOpacity = 1

@@ -86,7 +86,7 @@ Item {
         }
         Mist {
             id: strip
-            visible: !cue.minimal
+            visible: !cue.g.scrolling && !cue.minimal
             width: Math.min(frame.width, cue.vertical ? 88 : 680)
             height: Math.min(frame.height, cue.vertical ? 600 : 88)
             x: cue.side === 0 ? 0 : cue.side === 1 ? frame.width-width : (frame.width-width)/2
@@ -101,7 +101,7 @@ Item {
             fade: cue.g.fade
         }
         Rectangle {
-            visible: cue.minimal && !cue.box
+            visible: !cue.g.scrolling && cue.minimal && !cue.box
             readonly property real reach: .18 + cue.progress*.57
             width: cue.vertical ? 4 : frame.width*reach
             height: cue.vertical ? frame.height*reach : 4

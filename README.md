@@ -1,5 +1,10 @@
 # Edge Mist for Omarchy
 
+> **Window scroll trial** — This branch adds an opt-in four-finger glide
+> with destination labels. The standard install below tracks `main`.
+> See the [trial guide](carry/README.md) to test this branch in a disposable
+> session. The trial loads native code that can crash Hyprland.
+
 Edge Mist shows what your next swipe will do. Three fingers light up the
 screen edge. Four fingers outline the window you’re moving or expanding.
 Swipe farther to extend the effect or faster to brighten it. The overlay
@@ -110,6 +115,16 @@ socket. The overlay reads the focused window bounds and workspace from
 Hyprland. Its animation clock stops when idle and respects reduced motion.
 Preferences live in
 `~/.config/omarchy/edge-mist.json` outside the plugin folder.
+
+### Window scroll trial
+
+Choose **Gesture feedback → Window scroll · Trial** in the wave menu to
+glide a tiled window over the moving workspace boundary. Keep **Guided**
+for destination labels. The trial needs Natural swipes, four-finger feedback,
+animations and Hyprland 0.57.2 with matching Lua and compositor headers.
+The first switch builds and loads a native plugin that can crash the session.
+Save work first. Switching it off or reloading Hyprland restores normal swipes.
+See [the trial guide](carry/README.md) for placement and limitations.
 
 ## Edges and direction
 

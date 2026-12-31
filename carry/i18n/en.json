@@ -1,0 +1,8 @@
+{
+  "scroll": "Window scroll · Trial",
+  "trial": "Glide a window between workspaces with four fingers. Builds a native plugin that can crash Hyprland.",
+  "working": "Switching modes… The first build takes a moment.",
+  "running": "Four fingers slide the window. Reloading Hyprland ends the trial.",
+  "needsSetup": "Enable Edge Mist, four fingers, Natural swipes and animations first.",
+  "failed": "Could not start. Check the bindings and Hyprland 0.57.2 build requirements."
+}

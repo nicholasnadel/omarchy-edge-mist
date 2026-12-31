@@ -35,6 +35,7 @@ BarWidget {
     }
     function change(key,v) { if (controller) controller.change(key,v) }
     Translations { id: tr; directory: Qt.resolvedUrl("../i18n") }
+    Translations { id: motion; directory: Qt.resolvedUrl("../carry/i18n") }
     WidgetButton {
         id: button
         anchors.fill: parent
@@ -254,6 +255,30 @@ BarWidget {
                     opacity: .8
                     wrapMode: Text.Wrap
                     text: tr.t(root.prefs.four ? ["edgesHint","subtleHint","guidedHint","minimalHint"][root.prefs.feedback ?? 2] : "fourOff")
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ColumnLayout {
+                        spacing: Style.space(2)
+                        Layout.fillWidth: true
+                        Label { text: motion.t("scroll"); font.bold: true }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: Style.font.caption
+                            opacity: .8
+                            text: motion.t(root.controller?.scrollBusy ? "working"
+                                : root.controller?.scrollActive ? "running"
+                                : root.controller?.scrollFailed ? "failed"
+                                : !root.controller?.canScroll ? "needsSetup" : "trial")
+                        }
+                    }
+                    ToggleSwitch {
+                        enabled: !!root.controller?.canScroll
+                        busy: root.controller?.scrollBusy ?? false
+                        checked: root.controller?.scrollActive ?? false
+                        onToggled: root.controller.setScroll(!checked)
+                    }
                 }
                 Label { text: tr.t("edges"); font.bold: true }
                 RowLayout {
